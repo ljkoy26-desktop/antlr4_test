@@ -99,7 +99,7 @@
       <PreprocessorDefinitions>WIN32;_DEBUG;_USRDLL;SQLPARSERLIB_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp17</LanguageStandard>
-      <AdditionalIncludeDirectories>$(ProjectDir)Source;$(ProjectDir)Source\Oracle;$(ProjectDir)Source\SQL Server;$(ProjectDir)Source\MySQL;$(ProjectDir)Source\DB2;$(ProjectDir)Source\PostgreSQL;$(SolutionDir)Include\antlr4;$(SolutionDir)TestMFC</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)Source;$(ProjectDir)Source\Oracle;$(ProjectDir)Source\SQL Server;$(ProjectDir)Source\MySQL;$(ProjectDir)Source\DB2;$(ProjectDir)Source\PostgreSQL;$(ProjectDir)..\Include\antlr4;$(ProjectDir)..\TestMFC</AdditionalIncludeDirectories>
       <DisableSpecificWarnings>4251;4275;4996</DisableSpecificWarnings>
       <AdditionalOptions>/bigobj %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
@@ -117,7 +117,7 @@
       <PreprocessorDefinitions>WIN32;NDEBUG;_USRDLL;SQLPARSERLIB_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp17</LanguageStandard>
-      <AdditionalIncludeDirectories>$(ProjectDir)Source;$(ProjectDir)Source\Oracle;$(ProjectDir)Source\SQL Server;$(ProjectDir)Source\MySQL;$(ProjectDir)Source\DB2;$(ProjectDir)Source\PostgreSQL;$(SolutionDir)Include\antlr4;$(SolutionDir)TestMFC</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)Source;$(ProjectDir)Source\Oracle;$(ProjectDir)Source\SQL Server;$(ProjectDir)Source\MySQL;$(ProjectDir)Source\DB2;$(ProjectDir)Source\PostgreSQL;$(ProjectDir)..\Include\antlr4;$(ProjectDir)..\TestMFC</AdditionalIncludeDirectories>
       <DisableSpecificWarnings>4251;4275;4996</DisableSpecificWarnings>
     </ClCompile>
     <Link>
@@ -133,7 +133,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_DEBUG;_USRDLL;SQLPARSERLIB_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(ProjectDir)Source;$(ProjectDir)Source\Oracle;$(ProjectDir)Source\SQL Server;$(ProjectDir)Source\MySQL;$(ProjectDir)Source\DB2;$(ProjectDir)Source\PostgreSQL;$(SolutionDir)Include\antlr4;</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)Source;$(ProjectDir)Source\Oracle;$(ProjectDir)Source\SQL Server;$(ProjectDir)Source\MySQL;$(ProjectDir)Source\DB2;$(ProjectDir)Source\PostgreSQL;$(ProjectDir)..\Include\antlr4;</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <AdditionalOptions>/bigobj %(AdditionalOptions)</AdditionalOptions>
       <DisableSpecificWarnings>4251;4275;4996</DisableSpecificWarnings>
@@ -158,7 +158,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>NDEBUG;_USRDLL;SQLPARSERLIB_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(ProjectDir)Source;$(ProjectDir)Source\Oracle;$(ProjectDir)Source\SQL Server;$(ProjectDir)Source\MySQL;$(ProjectDir)Source\DB2;$(ProjectDir)Source\PostgreSQL;$(SolutionDir)Include\antlr4;$(SolutionDir)TestMFC</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)Source;$(ProjectDir)Source\Oracle;$(ProjectDir)Source\SQL Server;$(ProjectDir)Source\MySQL;$(ProjectDir)Source\DB2;$(ProjectDir)Source\PostgreSQL;$(ProjectDir)..\Include\antlr4;$(ProjectDir)..\TestMFC</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <AdditionalOptions>/bigobj %(AdditionalOptions)</AdditionalOptions>
       <DisableSpecificWarnings>4251;4275;4996</DisableSpecificWarnings>
