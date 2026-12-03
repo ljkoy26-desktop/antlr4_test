@@ -242,24 +242,18 @@
     <None Include="Source\MySQL\MySQLLexer.tokens" />
     <None Include="Source\MySQL\MySQLParser.interp" />
     <None Include="Source\MySQL\MySQLParser.tokens" />
-    <None Include="Source\MySQL\transformGrammar.py" />
     <None Include="Source\Oracle\PlSqlLexer.interp" />
     <None Include="Source\Oracle\PlSqlLexer.tokens" />
     <None Include="Source\Oracle\PlSqlParser.interp" />
     <None Include="Source\Oracle\PlSqlParser.tokens" />
-    <None Include="Source\Oracle\transformGrammar.py" />
     <None Include="Source\PostgreSQL\PostgreSQLLexer.interp" />
     <None Include="Source\PostgreSQL\PostgreSQLLexer.tokens" />
     <None Include="Source\PostgreSQL\PostgreSQLParser.interp" />
     <None Include="Source\PostgreSQL\PostgreSQLParser.tokens" />
-    <None Include="Source\PostgreSQL\transformGrammar.py" />
     <None Include="Source\SQL Server\TSqlLexer.interp" />
     <None Include="Source\SQL Server\TSqlLexer.tokens" />
     <None Include="Source\SQL Server\TSqlParser.interp" />
     <None Include="Source\SQL Server\TSqlParser.tokens" />
-  </ItemGroup>
-  <ItemGroup>
-    <Text Include="Source\Oracle\st.CMakeLists.txt" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

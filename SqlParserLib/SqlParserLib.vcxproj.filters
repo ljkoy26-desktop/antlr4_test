@@ -208,9 +208,6 @@
     <None Include="Source\MySQL\MySQLParser.tokens">
       <Filter>MySQL</Filter>
     </None>
-    <None Include="Source\MySQL\transformGrammar.py">
-      <Filter>MySQL</Filter>
-    </None>
     <None Include="Source\DB2\Db2Lexer.interp">
       <Filter>DB2</Filter>
     </None>
@@ -235,9 +232,6 @@
     <None Include="Source\PostgreSQL\PostgreSQLParser.tokens">
       <Filter>PostgreSQL</Filter>
     </None>
-    <None Include="Source\PostgreSQL\transformGrammar.py">
-      <Filter>PostgreSQL</Filter>
-    </None>
     <None Include="Source\Oracle\PlSqlLexer.interp">
       <Filter>Oracle</Filter>
     </None>
@@ -248,9 +242,6 @@
       <Filter>Oracle</Filter>
     </None>
     <None Include="Source\Oracle\PlSqlParser.tokens">
-      <Filter>Oracle</Filter>
-    </None>
-    <None Include="Source\Oracle\transformGrammar.py">
       <Filter>Oracle</Filter>
     </None>
     <None Include="Source\SQL Server\TSqlLexer.interp">
@@ -265,10 +256,5 @@
     <None Include="Source\SQL Server\TSqlParser.tokens">
       <Filter>SQLServer</Filter>
     </None>
-  </ItemGroup>
-  <ItemGroup>
-    <Text Include="Source\Oracle\st.CMakeLists.txt">
-      <Filter>Oracle</Filter>
-    </Text>
   </ItemGroup>
 </Project>

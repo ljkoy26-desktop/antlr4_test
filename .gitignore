@@ -400,3 +400,7 @@ Grammer/mysql_gen/MySQLParserBaseVisitor.h
 MyProject_Structure.txt
 /vcpkg
 .claude/settings.local.json
+
+# 빌드/스크립트 생성물
+lib64/antlr4/*.exp
+MyProject_Structure.txt
