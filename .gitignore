@@ -405,3 +405,5 @@ MyProject_Structure.txt
 lib64/antlr4/*.exp
 MyProject_Structure.txt
 lib64/antlr4/*.lib
+!lib64/antlr4/debug/
+!lib64/antlr4/release/
