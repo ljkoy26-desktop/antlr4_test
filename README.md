@@ -107,3 +107,19 @@ Q3. C2059: 구문 오류 '상수' (Syntax error 'constant')
 원인: Windows의 ERROR 매크로(0으로 정의됨)와 ANTLR의 enum ERROR가 충돌.
 
 해결: 4.3단계를 참조하여 #undef ERROR를 코드에 추가하세요.
+
+
+# 테스트 (Google Test)
+
+`SqlParserTest` 프로젝트 (workspace/ANTLR4TEST.sln, x64 전용). googletest 1.14.0 소스가 `Include/googletest` 에 포함되어 있어 별도 설치가 필요 없습니다.
+
+- `SQLEngineTest.cpp` : SQLEngine 공개 API 단위 테스트 (5개 DB 공통 + 절 추출)
+- `CorpusTest.cpp`    : `TestCase/<db>/examples/**/*.sql` 전체를 파싱하는 회귀 테스트 (파일 1개 = 테스트 1개, 크래시/예외 검사)
+
+```bat
+msbuild workspace\ANTLR4TEST.sln /t:SqlParserTest /p:Configuration=Debug /p:Platform=x64
+"bin\Debug x64\SqlParserTest.exe"                                 :: 전체
+"bin\Debug x64\SqlParserTest.exe" --gtest_filter=-*Corpus*        :: 단위 테스트만 (빠름)
+"bin\Debug x64\SqlParserTest.exe" --gtest_filter=*Corpus*mysql_*  :: 특정 DB 코퍼스만
+"bin\Debug x64\SqlParserTest.exe" --gtest_output=xml:result.xml   :: 문장/오류 수 XML 기록
+```
