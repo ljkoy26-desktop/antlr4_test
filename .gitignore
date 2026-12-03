@@ -404,3 +404,4 @@ MyProject_Structure.txt
 # 빌드/스크립트 생성물
 lib64/antlr4/*.exp
 MyProject_Structure.txt
+lib64/antlr4/*.lib
