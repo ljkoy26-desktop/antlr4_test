@@ -89,6 +89,7 @@
     <ClCompile Include="..\Include\googletest\src\gtest_main.cc" />
     <ClCompile Include="SQLEngineTest.cpp" />
     <ClCompile Include="CorpusTest.cpp" />
+    <ClCompile Include="SelectAliasTest.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\SqlParserLib\SqlParserLib.vcxproj">
