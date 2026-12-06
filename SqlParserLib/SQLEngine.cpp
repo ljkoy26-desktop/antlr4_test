@@ -3876,6 +3876,18 @@ SqlStatementType SQLEngine::GetStatementTypeAt(int nIndex) const
 	return m_vecStatements[nIndex].type;
 }
 
+// 저장된 stmt 목록에서 지정한 타입의 문장 수 반환
+int SQLEngine::GetStatementCountByType(SqlStatementType eType) const
+{
+	int nCount = 0;
+	for (const auto& stmt : m_vecStatements)
+	{
+		if (stmt.type == eType)
+			++nCount;
+	}
+	return nCount;
+}
+
 // 저장된 stmt 목록에서 n번째 SQL 문장의 문법 오류 여부 반환 (0-based index)
 bool SQLEngine::HasSyntaxError(int nIndex) const
 {

@@ -251,6 +251,9 @@ public:
 	// 저장된 stmt 목록에서 n번째 SQL 문장의 타입 반환 (0-based index)
 	SqlStatementType GetStatementTypeAt(int nIndex) const;
 
+	// 저장된 stmt 목록에서 지정한 타입의 문장 수 반환 (예: SELECT_STATEMENT 개수)
+	int GetStatementCountByType(SqlStatementType eType) const;
+
 	// 저장된 stmt 목록에서 n번째 SQL 문장의 문법 오류 여부 반환 (0-based index)
 	bool HasSyntaxError(int nIndex) const;
 

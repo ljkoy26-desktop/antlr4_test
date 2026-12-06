@@ -109,6 +109,56 @@ INSTANTIATE_TEST_SUITE_P(Db, AllDbTest,
 	});
 
 // ---------------------------------------------------------------
+// 여러 문장 스크립트의 문장 수 / 타입별 문장 수
+// ---------------------------------------------------------------
+TEST(StatementCountTest, OracleScriptCountByType)
+{
+	const char* pszScript = R"SQL(
+alter session set "_ORACLE_SCRIPT"=true;
+
+CREATE USER SCOTT IDENTIFIED BY tiger;
+
+grant create table to scott;
+grant select any table to scott;
+grant create session to scott;
+grant connect to scott;
+grant connect, dba, resource to scott; --dba
+
+-- 테이블 스페이스 권한 필요시 ora-01950
+alter user scott default tablespace users quota unlimited on users; 
+
+-- revoke dba from privtest; --dba
+
+drop table scott.hanglelengthtest;
+
+CREATE TABLE scott.hanglelengthtest
+(
+    EMPNO       NUMBER(38),
+    ENAME       VARCHAR2(6),
+    HIREDATE    DATE
+);
+
+INSERT INTO scott.hanglelengthtest (EMPNO, ENAME, HIREDATE) VALUES(1, '현', NULL);
+INSERT INTO scott.hanglelengthtest (EMPNO, ENAME, HIREDATE) VALUES(2, '재현', NULL);
+INSERT INTO scott.hanglelengthtest (EMPNO, ENAME, HIREDATE) VALUES(3, '이재현', NULL);
+INSERT INTO scott.hanglelengthtest (EMPNO, ENAME, HIREDATE) VALUES(4, '이재현이', NULL);
+
+-- 테스트
+-- Select * from scott.hanglelengthtest;
+)SQL";
+
+	SQLEngine oEngine;
+	ASSERT_TRUE(oEngine.Parse(pszScript, g_nOracle));
+	EXPECT_EQ(14, oEngine.GetStatementCount());
+	EXPECT_EQ(2, oEngine.GetStatementCountByType(SqlStatementType::ALTER_STATEMENT));
+	EXPECT_EQ(2, oEngine.GetStatementCountByType(SqlStatementType::CREATE_STATEMENT));
+	EXPECT_EQ(5, oEngine.GetStatementCountByType(SqlStatementType::GRANT_STATEMENT));
+	EXPECT_EQ(1, oEngine.GetStatementCountByType(SqlStatementType::DROP_STATEMENT));
+	EXPECT_EQ(4, oEngine.GetStatementCountByType(SqlStatementType::INSERT_STATEMENT));
+	EXPECT_EQ(0, oEngine.GetStatementCountByType(SqlStatementType::SELECT_STATEMENT)); // 주석 처리된 SELECT 는 제외
+}
+
+// ---------------------------------------------------------------
 // 절(Clause) 추출
 // ---------------------------------------------------------------
 TEST(ClauseTest, WhereClauseText)
