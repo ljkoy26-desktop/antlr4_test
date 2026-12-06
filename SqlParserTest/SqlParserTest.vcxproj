@@ -90,6 +90,7 @@
     <ClCompile Include="SQLEngineTest.cpp" />
     <ClCompile Include="CorpusTest.cpp" />
     <ClCompile Include="SelectAliasTest.cpp" />
+    <ClCompile Include="TokenizeTest.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\SqlParserLib\SqlParserLib.vcxproj">
