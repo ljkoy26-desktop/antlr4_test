@@ -99,7 +99,7 @@
       <PreprocessorDefinitions>WIN32;_DEBUG;_USRDLL;SQLPARSERLIB_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp17</LanguageStandard>
-      <AdditionalIncludeDirectories>$(ProjectDir)Source;$(ProjectDir)Source\Oracle;$(ProjectDir)Source\SQL Server;$(ProjectDir)Source\MySQL;$(ProjectDir)Source\DB2;$(ProjectDir)Source\PostgreSQL;$(ProjectDir)..\Include\antlr4;$(ProjectDir)..\TestMFC</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)Source;$(ProjectDir)Source\Oracle;$(ProjectDir)Source\SQL Server;$(ProjectDir)Source\MySQL;$(ProjectDir)Source\DB2;$(ProjectDir)Source\DynamoDB;$(ProjectDir)Source\PostgreSQL;$(ProjectDir)..\Include\antlr4;$(ProjectDir)..\TestMFC</AdditionalIncludeDirectories>
       <DisableSpecificWarnings>4251;4275;4996</DisableSpecificWarnings>
       <AdditionalOptions>/bigobj %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
@@ -117,7 +117,7 @@
       <PreprocessorDefinitions>WIN32;NDEBUG;_USRDLL;SQLPARSERLIB_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp17</LanguageStandard>
-      <AdditionalIncludeDirectories>$(ProjectDir)Source;$(ProjectDir)Source\Oracle;$(ProjectDir)Source\SQL Server;$(ProjectDir)Source\MySQL;$(ProjectDir)Source\DB2;$(ProjectDir)Source\PostgreSQL;$(ProjectDir)..\Include\antlr4;$(ProjectDir)..\TestMFC</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)Source;$(ProjectDir)Source\Oracle;$(ProjectDir)Source\SQL Server;$(ProjectDir)Source\MySQL;$(ProjectDir)Source\DB2;$(ProjectDir)Source\DynamoDB;$(ProjectDir)Source\PostgreSQL;$(ProjectDir)..\Include\antlr4;$(ProjectDir)..\TestMFC</AdditionalIncludeDirectories>
       <DisableSpecificWarnings>4251;4275;4996</DisableSpecificWarnings>
     </ClCompile>
     <Link>
@@ -133,7 +133,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_DEBUG;_USRDLL;SQLPARSERLIB_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(ProjectDir)Source;$(ProjectDir)Source\Oracle;$(ProjectDir)Source\SQL Server;$(ProjectDir)Source\MySQL;$(ProjectDir)Source\DB2;$(ProjectDir)Source\PostgreSQL;$(ProjectDir)..\Include\antlr4;</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)Source;$(ProjectDir)Source\Oracle;$(ProjectDir)Source\SQL Server;$(ProjectDir)Source\MySQL;$(ProjectDir)Source\DB2;$(ProjectDir)Source\DynamoDB;$(ProjectDir)Source\PostgreSQL;$(ProjectDir)..\Include\antlr4;</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <AdditionalOptions>/bigobj %(AdditionalOptions)</AdditionalOptions>
       <DisableSpecificWarnings>4251;4275;4996</DisableSpecificWarnings>
@@ -158,7 +158,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>NDEBUG;_USRDLL;SQLPARSERLIB_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(ProjectDir)Source;$(ProjectDir)Source\Oracle;$(ProjectDir)Source\SQL Server;$(ProjectDir)Source\MySQL;$(ProjectDir)Source\DB2;$(ProjectDir)Source\PostgreSQL;$(ProjectDir)..\Include\antlr4;$(ProjectDir)..\TestMFC</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)Source;$(ProjectDir)Source\Oracle;$(ProjectDir)Source\SQL Server;$(ProjectDir)Source\MySQL;$(ProjectDir)Source\DB2;$(ProjectDir)Source\DynamoDB;$(ProjectDir)Source\PostgreSQL;$(ProjectDir)..\Include\antlr4;$(ProjectDir)..\TestMFC</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <AdditionalOptions>/bigobj %(AdditionalOptions)</AdditionalOptions>
       <DisableSpecificWarnings>4251;4275;4996</DisableSpecificWarnings>
@@ -179,6 +179,10 @@
     <ClInclude Include="Source\DB2\Db2Parser.h" />
     <ClInclude Include="Source\DB2\Db2ParserBaseVisitor.h" />
     <ClInclude Include="Source\DB2\Db2ParserVisitor.h" />
+    <ClInclude Include="Source\DynamoDB\PartiQLTokens.h" />
+    <ClInclude Include="Source\DynamoDB\PartiQLParser.h" />
+    <ClInclude Include="Source\DynamoDB\PartiQLParserBaseVisitor.h" />
+    <ClInclude Include="Source\DynamoDB\PartiQLParserVisitor.h" />
     <ClInclude Include="Source\MySQL\MySQLLexer.h" />
     <ClInclude Include="Source\MySQL\MySQLLexerBase.h" />
     <ClInclude Include="Source\MySQL\MySQLParser.h" />
@@ -210,6 +214,10 @@
     <ClCompile Include="Source\DB2\Db2Parser.cpp" />
     <ClCompile Include="Source\DB2\Db2ParserBaseVisitor.cpp" />
     <ClCompile Include="Source\DB2\Db2ParserVisitor.cpp" />
+    <ClCompile Include="Source\DynamoDB\PartiQLTokens.cpp" />
+    <ClCompile Include="Source\DynamoDB\PartiQLParser.cpp" />
+    <ClCompile Include="Source\DynamoDB\PartiQLParserBaseVisitor.cpp" />
+    <ClCompile Include="Source\DynamoDB\PartiQLParserVisitor.cpp" />
     <ClCompile Include="Source\MySQL\MySQLLexer.cpp" />
     <ClCompile Include="Source\MySQL\MySQLLexerBase.cpp" />
     <ClCompile Include="Source\MySQL\MySQLParser.cpp" />
@@ -238,6 +246,10 @@
     <None Include="Source\DB2\Db2Lexer.tokens" />
     <None Include="Source\DB2\Db2Parser.interp" />
     <None Include="Source\DB2\Db2Parser.tokens" />
+    <None Include="Source\DynamoDB\PartiQLTokens.interp" />
+    <None Include="Source\DynamoDB\PartiQLTokens.tokens" />
+    <None Include="Source\DynamoDB\PartiQLParser.interp" />
+    <None Include="Source\DynamoDB\PartiQLParser.tokens" />
     <None Include="Source\MySQL\MySQLLexer.interp" />
     <None Include="Source\MySQL\MySQLLexer.tokens" />
     <None Include="Source\MySQL\MySQLParser.interp" />

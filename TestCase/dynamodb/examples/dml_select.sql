@@ -1,0 +1,10 @@
+SELECT * FROM "Music" WHERE Artist = 'Acme Band';
+SELECT Artist, SongTitle FROM "Music" WHERE Artist = 'Acme Band' AND SongTitle = 'PartiQL Rocks';
+SELECT * FROM "Music"."ArtistIndex" WHERE Artist = 'Acme Band';
+SELECT * FROM "Music" WHERE Artist IN ['Acme Band', 'No One You Know'];
+SELECT * FROM "Music" WHERE Year BETWEEN 2000 AND 2020 AND Awards IS NOT MISSING;
+SELECT Artist FROM "Music" WHERE begins_with(SongTitle, 'Part') AND contains(Tags, 'rock');
+SELECT * FROM "Music" WHERE Artist = ? AND SongTitle = ?;
+SELECT * FROM "Music" WHERE Artist = 'Acme Band' ORDER BY SongTitle DESC;
+SELECT Albums[0].Title FROM "Music" WHERE Artist = 'Acme Band';
+EXISTS(SELECT * FROM "Music" WHERE Artist = 'Acme Band' AND SongTitle = 'PartiQL Rocks');

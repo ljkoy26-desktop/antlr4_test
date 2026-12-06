@@ -185,6 +185,29 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
+--------------------------------------------------------------------------------
+7. PartiQL Grammar  (AWS DynamoDB PartiQL parser)
+   Source  : https://github.com/partiql/partiql-lang-kotlin/tree/v0.14.9/partiql-parser/src/main/antlr
+   Files   : PartiQLTokens.g4, PartiQLParser.g4
+   License : Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
+   Changes : Added "script" / "scriptStatement" rules (multi-statement parsing),
+             renamed lexer token DOMAIN -> DOMAIN_ (MSVC <math.h> macro conflict)
+--------------------------------------------------------------------------------
+
+Copyright 2022 Amazon.com, Inc. or its affiliates.  All rights reserved.
+
+Licensed under the Apache License, Version 2.0 (the "License").
+You may not use this file except in compliance with the License.
+A copy of the License is located at:
+
+    https://aws.amazon.com/apache2.0/
+
+or in the "license" file accompanying this file. This file is distributed
+on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either
+express or implied. See the License for the specific language governing
+permissions and limitations under the License.
+
+
 ================================================================================
  END OF THIRD-PARTY NOTICES
 ================================================================================

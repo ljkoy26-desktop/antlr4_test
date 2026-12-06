@@ -429,6 +429,9 @@ std::vector<SqlStatementInfo> SQLEngine::ParseMultipleQueries(const std::string&
 	case DatabaseType::DB_DB2:
 		vecResult = ParseMultipleQueriesDB2(sqlQueries);
 		break;
+	case DatabaseType::DB_DYNAMODB:
+		vecResult = ParseMultipleQueriesDynamoDB(sqlQueries);
+		break;
 	default:
 		return {};
 	}
@@ -800,6 +803,8 @@ std::vector<TokenInfo> SQLEngine::TokenizeQuery(const std::string& sqlQuery, int
 		return TokenizeQueryPostgreSQL(sqlQuery);
 	case DatabaseType::DB_DB2:
 		return TokenizeQueryDB2(sqlQuery);
+	case DatabaseType::DB_DYNAMODB:
+		return TokenizeQueryDynamoDB(sqlQuery);
 	default:
 		return {};
 	}
@@ -3124,7 +3129,7 @@ SqlStatementType SQLEngine::IdentifySqlTypeDB2(const std::string& szSql)
 }
 
 // 모든 DB 파서를 순차적으로 시도하여 문장 유형 반환
-// MySQL -> Oracle -> SQLServer -> PostgreSQL -> DB2 순으로 시도
+// MySQL -> Oracle -> SQLServer -> PostgreSQL -> DB2 -> DynamoDB 순으로 시도
 SqlStatementType SQLEngine::IdentifySqlTypeAny(const std::string& szSql)
 {
 	SqlStatementType eType = IdentifySqlTypeMySQL(szSql);
@@ -3143,7 +3148,11 @@ SqlStatementType SQLEngine::IdentifySqlTypeAny(const std::string& szSql)
 	if (eType != SqlStatementType::UNKNOWN)
 		return eType;
 
-	return IdentifySqlTypeDB2(szSql);
+	eType = IdentifySqlTypeDB2(szSql);
+	if (eType != SqlStatementType::UNKNOWN)
+		return eType;
+
+	return IdentifySqlTypeDynamoDB(szSql);
 }
 
 
@@ -3360,6 +3369,476 @@ std::string SQLEngine::CheckSyntaxErrorDB2(const std::string& szSql)
 	catch (...)
 	{
 		return "Unknown heavy crash during Oracle parse";
+	}
+}
+
+
+// ============================================================
+// DynamoDB (PartiQL) 관련 함수들
+// - 문법: partiql-lang-kotlin v0.14.9 PartiQLParser.g4 + script 규칙 추가
+// ============================================================
+
+// DynamoDB용 내부 도우미: scriptStatement에서 문장 유형 식별
+static SqlStatementType IdentifyFromScriptStatementDynamoDB(antlrcpp_dynamodb::PartiQLParser::ScriptStatementContext* pStmt)
+{
+	using PQ = antlrcpp_dynamodb::PartiQLParser;
+
+	if (!pStmt)
+	{
+		return SqlStatementType::UNKNOWN;
+	}
+
+	if (pStmt->dql())
+	{
+		return SqlStatementType::SELECT_STATEMENT;
+	}
+
+	if (pStmt->execCommand())
+	{
+		return SqlStatementType::CALL_STATEMENT;
+	}
+
+	if (auto* pDdl = pStmt->ddl())
+	{
+		if (pDdl->createCommand())
+		{
+			return SqlStatementType::CREATE_STATEMENT;
+		}
+		if (pDdl->dropCommand())
+		{
+			return SqlStatementType::DROP_STATEMENT;
+		}
+		return SqlStatementType::UNKNOWN;
+	}
+
+	auto* pDml = pStmt->dml();
+	if (!pDml)
+	{
+		return SqlStatementType::UNKNOWN;
+	}
+
+	if (dynamic_cast<PQ::DmlDeleteContext*>(pDml))
+	{
+		return SqlStatementType::DELETE_STATEMENT;
+	}
+	if (dynamic_cast<PQ::DmlInsertReturningContext*>(pDml))
+	{
+		return SqlStatementType::INSERT_STATEMENT;
+	}
+
+	// UPDATE t SET ... / FROM t WHERE ... INSERT ... 형태
+	std::vector<PQ::DmlBaseCommandContext*> vecCmds;
+	if (auto* pWrap = dynamic_cast<PQ::DmlBaseWrapperContext*>(pDml))
+	{
+		if (pWrap->updateClause())
+		{
+			return SqlStatementType::UPDATE_STATEMENT;
+		}
+		vecCmds = pWrap->dmlBaseCommand();
+	}
+	else if (auto* pBase = dynamic_cast<PQ::DmlBaseContext*>(pDml))
+	{
+		vecCmds.push_back(pBase->dmlBaseCommand());
+	}
+
+	if (vecCmds.empty() || !vecCmds[0])
+	{
+		return SqlStatementType::UNKNOWN;
+	}
+
+	PQ::DmlBaseCommandContext* pCmd = vecCmds[0];
+	if (pCmd->insertStatement() || pCmd->insertStatementLegacy())
+	{
+		return SqlStatementType::INSERT_STATEMENT;
+	}
+	if (pCmd->replaceCommand())
+	{
+		return SqlStatementType::REPLACE_STATEMENT;
+	}
+	if (pCmd->upsertCommand())
+	{
+		return SqlStatementType::MERGE_STATEMENT;
+	}
+	if (pCmd->setCommand() || pCmd->removeCommand())
+	{
+		return SqlStatementType::UPDATE_STATEMENT;
+	}
+	return SqlStatementType::UNKNOWN;
+}
+
+std::vector<SqlStatementInfo> SQLEngine::ParseMultipleQueriesDynamoDB(const std::string& sqlQueries)
+{
+	std::vector<SqlStatementInfo> results;
+
+	try
+	{
+		ANTLRInputStream input(sqlQueries);
+		antlrcpp_dynamodb::PartiQLTokens lexer(&input);
+		CommonTokenStream tokens(&lexer);
+		antlrcpp_dynamodb::PartiQLParser parser(&tokens);
+
+		parser.removeErrorListeners();
+		lexer.removeErrorListeners();
+
+		// script() -> scriptStatement() 목록
+		auto* pScriptCtx = parser.script();
+		if (!pScriptCtx)
+		{
+			return results;
+		}
+
+		int nIndex = 1;
+		for (auto* pStmt : pScriptCtx->scriptStatement())
+		{
+			if (!pStmt)
+			{
+				continue;
+			}
+
+			// 빈 문장 건너뛰기
+			if (!pStmt->getStart() || pStmt->getStart()->getType() == antlr4::Token::EOF)
+			{
+				continue;
+			}
+
+			SqlStatementInfo info;
+			info.index = nIndex++;
+			info.type = IdentifyFromScriptStatementDynamoDB(pStmt);
+
+			antlr4::Token* pStartToken = pStmt->getStart();
+			antlr4::Token* pStopToken = pStmt->getStop();
+			if (pStartToken && pStopToken)
+			{
+				info.startLine = static_cast<int>(pStartToken->getLine());
+				info.startColumn = static_cast<int>(pStartToken->getCharPositionInLine());
+				size_t nStartIdx = pStartToken->getStartIndex();
+				size_t nStopIdx = pStopToken->getStopIndex();
+				if (nStartIdx != (size_t)-1 && nStopIdx != (size_t)-1 && nStopIdx >= nStartIdx)
+				{
+					info.sqlText = input.getText(misc::Interval((ssize_t)nStartIdx, (ssize_t)nStopIdx));
+				}
+			}
+
+			// 서브쿼리 수집: SELECT-FROM-WHERE 노드 중 문장 자신(최상위 SELECT)은 제외
+			// ( IN (SELECT ..) 과 (SELECT ..) 가 서로 다른 규칙이라 괄호 규칙 대신 SfwQuery 로 판별 )
+			{
+				using SfwCtx = antlrcpp_dynamodb::PartiQLParser::SfwQueryContext;
+				std::vector<SfwCtx*> vecSfw;
+				CollectSubQueryContextsDeep<SfwCtx>(pStmt, vecSfw);
+				int nSubIdx = 1;
+				for (auto* pSub : vecSfw)
+				{
+					if (pSub->getStart() != pStmt->getStart())
+					{
+						info.vecSubQueries.push_back(BuildSubQueryInfoFromCtx(pSub, input, nSubIdx++));
+					}
+				}
+				info.bHasSubQuery = !info.vecSubQueries.empty();
+			}
+
+			results.push_back(info);
+		}
+	}
+	catch (const std::exception& e)
+	{
+		if (results.empty() && !sqlQueries.empty())
+		{
+			SqlStatementInfo stErr;
+			stErr.index           = 1;
+			stErr.sqlText         = sqlQueries;
+			stErr.bHasError       = true;
+			stErr.szParseErrorMsg = std::string("tokenization error: ") + e.what();
+			results.push_back(stErr);
+		}
+	}
+	catch (...)
+	{
+		if (results.empty() && !sqlQueries.empty())
+		{
+			SqlStatementInfo stErr;
+			stErr.index           = 1;
+			stErr.sqlText         = sqlQueries;
+			stErr.bHasError       = true;
+			stErr.szParseErrorMsg = "unknown exception during tokenization";
+			results.push_back(stErr);
+		}
+	}
+
+	for (auto& stInfo : results)
+	{
+		if (!stInfo.sqlText.empty())
+		{
+			stInfo.szParseErrorMsg = CheckSyntaxErrorDynamoDB(stInfo.sqlText);
+			stInfo.bHasError       = !stInfo.szParseErrorMsg.empty();
+		}
+	}
+
+	return results;
+}
+
+TokenRole SQLEngine::GetRoleFromLexerTokenDynamoDB(size_t tokenType, const std::string& tokenText) const
+{
+	using TR = TokenRole;
+	using PqLex = antlrcpp_dynamodb::PartiQLTokens;
+
+	switch (tokenType)
+	{
+		// 키워드들
+	case PqLex::SELECT:     return TR::KEYWORD_SELECT;
+	case PqLex::FROM:       return TR::KEYWORD_FROM;
+	case PqLex::WHERE:      return TR::KEYWORD_WHERE;
+	case PqLex::INSERT:     return TR::KEYWORD_INSERT;
+	case PqLex::UPDATE:     return TR::KEYWORD_UPDATE;
+	case PqLex::DELETE:     return TR::KEYWORD_DELETE;
+	case PqLex::INTO:       return TR::KEYWORD_INTO;
+	case PqLex::VALUE:
+	case PqLex::VALUES:     return TR::KEYWORD_VALUES;
+	case PqLex::SET:        return TR::KEYWORD_SET;
+	case PqLex::AND:        return TR::KEYWORD_AND;
+	case PqLex::OR:         return TR::KEYWORD_OR;
+	case PqLex::ORDER:      return TR::KEYWORD_ORDER_BY;
+	case PqLex::GROUP:      return TR::KEYWORD_GROUP_BY;
+	case PqLex::HAVING:     return TR::KEYWORD_HAVING;
+	case PqLex::JOIN:
+	case PqLex::INNER:
+	case PqLex::LEFT:
+	case PqLex::RIGHT:
+	case PqLex::OUTER:
+	case PqLex::CROSS:
+	case PqLex::FULL:       return TR::KEYWORD_JOIN;
+	case PqLex::ON:         return TR::KEYWORD_ON;
+	case PqLex::AS:         return TR::KEYWORD_AS;
+
+		// 기타 예약어들
+	case PqLex::CREATE:
+	case PqLex::DROP:
+	case PqLex::TABLE:
+	case PqLex::INDEX:
+	case PqLex::DISTINCT:
+	case PqLex::ALL:
+	case PqLex::BY:
+	case PqLex::ASC:
+	case PqLex::DESC:
+	case PqLex::LIKE:
+	case PqLex::IN:
+	case PqLex::BETWEEN:
+	case PqLex::IS:
+	case PqLex::NOT:
+	case PqLex::EXISTS:
+	case PqLex::CASE:
+	case PqLex::WHEN:
+	case PqLex::THEN:
+	case PqLex::ELSE:
+	case PqLex::END:
+	case PqLex::EXEC:
+	case PqLex::EXPLAIN:
+	case PqLex::REPLACE:
+	case PqLex::UPSERT:
+	case PqLex::REMOVE:
+	case PqLex::RETURNING:
+	case PqLex::MISSING:
+	case PqLex::UNION:
+	case PqLex::INTERSECT:
+	case PqLex::EXCEPT:
+	case PqLex::LIMIT:
+	case PqLex::OFFSET:
+	case PqLex::LET:
+	case PqLex::PIVOT:
+	case PqLex::UNPIVOT:
+	case PqLex::AT:
+	case PqLex::CAST:
+		return TR::KEYWORD_OTHER;
+
+		// 숫자 리터럴
+	case PqLex::LITERAL_INTEGER:
+		return TR::LITERAL_INTEGER;
+	case PqLex::LITERAL_DECIMAL:
+		return TR::LITERAL_FLOAT;
+
+		// 문자열 리터럴
+	case PqLex::LITERAL_STRING:
+		return TR::LITERAL_STRING;
+
+		// NULL / MISSING
+	case PqLex::NULL_:
+		return TR::LITERAL_NULL;
+
+		// 불린
+	case PqLex::TRUE:
+	case PqLex::FALSE:
+		return TR::LITERAL_BOOLEAN;
+
+		// 비교 연산자
+	case PqLex::EQ:
+	case PqLex::NEQ:
+	case PqLex::ANGLE_LEFT:
+	case PqLex::ANGLE_RIGHT:
+	case PqLex::LT_EQ:
+	case PqLex::GT_EQ:
+		return TR::OPERATOR_COMPARISON;
+
+		// 산술 연산자
+	case PqLex::PLUS:
+	case PqLex::MINUS:
+	case PqLex::ASTERISK:
+	case PqLex::SLASH_FORWARD:
+	case PqLex::PERCENT:
+	case PqLex::CONCAT:
+		return TR::OPERATOR_ARITHMETIC;
+
+		// 구분자
+	case PqLex::COMMA:
+		return TR::SEPARATOR_COMMA;
+	case PqLex::PERIOD:
+		return TR::SEPARATOR_DOT;
+	case PqLex::COLON_SEMI:
+		return TR::SEPARATOR_SEMICOLON;
+	case PqLex::PAREN_LEFT:
+		return TR::SEPARATOR_PAREN_OPEN;
+	case PqLex::PAREN_RIGHT:
+		return TR::SEPARATOR_PAREN_CLOSE;
+
+		// 공백
+	case PqLex::WS:
+		return TR::WHITESPACE;
+
+		// 주석
+	case PqLex::COMMENT_SINGLE:
+	case PqLex::COMMENT_BLOCK:
+		return TR::COMMENT;
+
+		// 파라미터 (? 바인드)
+	case PqLex::QUESTION_MARK:
+		return TR::PARAMETER;
+
+		// 식별자 ("Music" 처럼 큰따옴표 테이블명 포함)
+	case PqLex::IDENTIFIER:
+	case PqLex::IDENTIFIER_QUOTED:
+		return TR::IDENTIFIER;
+
+	default:
+		return TR::UNKNOWN;
+	}
+}
+
+std::vector<TokenInfo> SQLEngine::TokenizeQueryDynamoDB(const std::string& sqlQuery)
+{
+	std::vector<TokenInfo> tokens;
+
+	try
+	{
+		ANTLRInputStream input(sqlQuery);
+		antlrcpp_dynamodb::PartiQLTokens lexer(&input);
+		CommonTokenStream tokenStream(&lexer);
+
+		// 모든 토큰 가져오기
+		lexer.removeErrorListeners();
+		tokenStream.fill();
+
+		int nIndex = 1;
+		std::vector<antlr4::Token*> allTokens = tokenStream.getTokens();
+
+		for (antlr4::Token* pToken : allTokens)
+		{
+			if (pToken->getType() == antlr4::Token::EOF)
+			{
+				break;
+			}
+
+			// 공백은 기본적으로 건너뛰기
+			if (pToken->getType() == antlrcpp_dynamodb::PartiQLTokens::WS)
+			{
+				continue;
+			}
+
+			TokenInfo info;
+			info.index = nIndex++;
+			info.text = pToken->getText();
+			info.tokenTypeId = static_cast<size_t>(pToken->getType());
+			info.tokenType = lexer.getVocabulary().getSymbolicName(pToken->getType());
+			if (info.tokenType.empty())
+			{
+				info.tokenType = lexer.getVocabulary().getLiteralName(pToken->getType());
+			}
+			info.role = GetRoleFromLexerTokenDynamoDB(pToken->getType(), info.text);
+			info.roleDesc = SQLEngine::TokenRoleToString(info.role);
+			info.line = pToken->getLine();
+			info.column = pToken->getCharPositionInLine();
+			info.startIndex = pToken->getStartIndex();
+			info.stopIndex = pToken->getStopIndex();
+
+			tokens.push_back(info);
+		}
+	}
+	catch (...)
+	{
+		// 예외 발생 시 현재까지의 토큰 반환
+	}
+
+	return tokens;
+}
+
+SqlStatementType SQLEngine::IdentifySqlTypeDynamoDB(const std::string& szSql)
+{
+	try
+	{
+		ANTLRInputStream input(szSql);
+		antlrcpp_dynamodb::PartiQLTokens lexer(&input);
+		CommonTokenStream tokens(&lexer);
+		antlrcpp_dynamodb::PartiQLParser parser(&tokens);
+
+		parser.removeErrorListeners();
+		lexer.removeErrorListeners();
+
+		auto* pScriptCtx = parser.script();
+		if (!pScriptCtx || parser.getNumberOfSyntaxErrors() > 0)
+		{
+			return SqlStatementType::UNKNOWN;
+		}
+
+		auto vecStmts = pScriptCtx->scriptStatement();
+		if (vecStmts.empty())
+		{
+			return SqlStatementType::UNKNOWN;
+		}
+
+		return IdentifyFromScriptStatementDynamoDB(vecStmts[0]);
+	}
+	catch (...)
+	{
+		return SqlStatementType::UNKNOWN;
+	}
+}
+
+std::string SQLEngine::CheckSyntaxErrorDynamoDB(const std::string& szSql)
+{
+	try
+	{
+		antlr4::ANTLRInputStream input(szSql);
+		antlrcpp_dynamodb::PartiQLTokens lexer(&input);
+		antlr4::CommonTokenStream tokens(&lexer);
+		antlrcpp_dynamodb::PartiQLParser parser(&tokens);
+
+		SqlSyntaxErrorListener oErrListener;
+		lexer.removeErrorListeners();
+		parser.removeErrorListeners();
+		lexer.addErrorListener(&oErrListener);
+		parser.addErrorListener(&oErrListener);
+
+		parser.script();
+		return oErrListener.m_szErrorMsg;
+	}
+	catch (const antlr4::RuntimeException& e)
+	{
+		return std::string("ANTLR Runtime Exception: ") + e.what();
+	}
+	catch (const std::exception& e)
+	{
+		return std::string("Standard Exception: ") + e.what();
+	}
+	catch (...)
+	{
+		return "Unknown heavy crash during DynamoDB parse";
 	}
 }
 
@@ -4219,6 +4698,8 @@ TokenRole SQLEngine::GetRoleFromLexerToken(size_t tokenTypeId, const std::string
 		return GetRoleFromLexerTokenPostgreSQL(tokenTypeId, tokenText);
 	case (int)DatabaseType::DB_DB2:
 		return GetRoleFromLexerTokenDB2(tokenTypeId, tokenText);
+	case (int)DatabaseType::DB_DYNAMODB:
+		return GetRoleFromLexerTokenDynamoDB(tokenTypeId, tokenText);
 	default:
 		return TokenRole::UNKNOWN;
 	}
@@ -4280,6 +4761,8 @@ bool SQLEngine::HasSyntaxError(const std::vector<SqlStatementInfo>& vecStmts, in
 		return !CheckSyntaxErrorPostgreSQL(stInfo.sqlText).empty();
 	case DatabaseType::DB_DB2:
 		return !CheckSyntaxErrorDB2(stInfo.sqlText).empty();
+	case DatabaseType::DB_DYNAMODB:
+		return !CheckSyntaxErrorDynamoDB(stInfo.sqlText).empty();
 	default:
 		return false;
 	}

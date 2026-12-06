@@ -9,6 +9,7 @@ namespace
 	const int g_nSQLServer  = (int)DatabaseType::DB_SQLSERVER;
 	const int g_nPostgreSQL = (int)DatabaseType::DB_POSTGRESQL;
 	const int g_nDB2        = (int)DatabaseType::DB_DB2;
+	const int g_nDynamoDB   = (int)DatabaseType::DB_DYNAMODB;
 
 	std::string DbName(int nDatabaseType)
 	{
@@ -19,6 +20,7 @@ namespace
 		case (int)DatabaseType::DB_SQLSERVER:  return "SQLServer";
 		case (int)DatabaseType::DB_POSTGRESQL: return "PostgreSQL";
 		case (int)DatabaseType::DB_DB2:        return "DB2";
+		case (int)DatabaseType::DB_DYNAMODB:   return "DynamoDB";
 		}
 		return "Unknown";
 	}
@@ -46,6 +48,10 @@ TEST_P(AllDbTest, SimpleSelect)
 
 TEST_P(AllDbTest, MultipleStatements)
 {
+	if (GetParam() == g_nDynamoDB)
+	{
+		GTEST_SKIP() << "DynamoDB 는 INSERT ... VALUE {..} 형식만 지원 - DynamoDBTest.MultipleStatements 에서 검증";
+	}
 	ASSERT_TRUE(m_oEngine.Parse(
 		"INSERT INTO t1 (a, b) VALUES (1, 2);\n"
 		"UPDATE t1 SET a = 3 WHERE b = 2;\n"
@@ -96,7 +102,7 @@ TEST_P(AllDbTest, TableNamesWithSchema)
 }
 
 INSTANTIATE_TEST_SUITE_P(Db, AllDbTest,
-	::testing::Values(g_nOracle, g_nMySQL, g_nSQLServer, g_nPostgreSQL, g_nDB2),
+	::testing::Values(g_nOracle, g_nMySQL, g_nSQLServer, g_nPostgreSQL, g_nDB2, g_nDynamoDB),
 	[](const ::testing::TestParamInfo<int>& stInfo)
 	{
 		return DbName(stInfo.param);
@@ -193,4 +199,51 @@ TEST(TableRefTest, AliasAndLinkedColumns)
 		}
 	}
 	EXPECT_TRUE(bFound);
+}
+
+// ---------------------------------------------------------------
+// DynamoDB (PartiQL)
+// - INSERT 가 "VALUE { ... }" 형식이라 AllDbTest(컬럼 목록 INSERT) 대신 별도 검증
+// ---------------------------------------------------------------
+TEST(DynamoDBTest, MultipleStatements)
+{
+	SQLEngine oEngine;
+	ASSERT_TRUE(oEngine.Parse(
+		"SELECT * FROM \"Music\" WHERE Artist = 'Acme';\n"
+		"INSERT INTO \"Music\" VALUE {'Artist': 'Acme', 'Year': 2020};\n"
+		"UPDATE \"Music\" SET Year = 2021 WHERE Artist = 'Acme';\n"
+		"DELETE FROM \"Music\" WHERE Artist = 'Acme';\n", g_nDynamoDB));
+	ASSERT_EQ(4, oEngine.GetStatementCount());
+	EXPECT_EQ(SqlStatementType::SELECT_STATEMENT, oEngine.GetStatementTypeAt(0));
+	EXPECT_EQ(SqlStatementType::INSERT_STATEMENT, oEngine.GetStatementTypeAt(1));
+	EXPECT_EQ(SqlStatementType::UPDATE_STATEMENT, oEngine.GetStatementTypeAt(2));
+	EXPECT_EQ(SqlStatementType::DELETE_STATEMENT, oEngine.GetStatementTypeAt(3));
+	EXPECT_EQ(0, oEngine.GetParseErrorCount()) << oEngine.GetParseErrorMsg(0);
+	EXPECT_EQ("SELECT * FROM \"Music\" WHERE Artist = 'Acme'", oEngine.GetStatements()[0].sqlText);
+}
+
+TEST(DynamoDBTest, SimpleSelectAndTokens)
+{
+	SQLEngine oEngine;
+	ASSERT_TRUE(oEngine.Parse("SELECT a, b FROM t1 WHERE a = ?", g_nDynamoDB));
+	ASSERT_EQ(1, oEngine.GetStatementCount());
+	EXPECT_FALSE(oEngine.HasSyntaxError(0)) << oEngine.GetParseErrorMsg(0);
+	EXPECT_GT(oEngine.GetTokenCount(), 0);
+}
+
+TEST(DynamoDBTest, SyntaxErrorDetected)
+{
+	SQLEngine oEngine;
+	oEngine.Parse("SELECT FROM WHERE ;", g_nDynamoDB);
+	ASSERT_GE(oEngine.GetStatementCount(), 1);
+	EXPECT_TRUE(oEngine.HasSyntaxError(0));
+	EXPECT_FALSE(oEngine.GetParseErrorMsg(0).empty());
+}
+
+TEST(DynamoDBTest, SubQueryDetected)
+{
+	SQLEngine oEngine;
+	ASSERT_TRUE(oEngine.Parse("SELECT a FROM t1 WHERE a IN (SELECT b FROM t2)", g_nDynamoDB));
+	EXPECT_TRUE(oEngine.HasSubQuery(0));
+	EXPECT_EQ(1, oEngine.GetSubQueryCount(0));
 }

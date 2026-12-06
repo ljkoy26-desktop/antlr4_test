@@ -171,6 +171,17 @@ TEST(SelectAliasTest, PostgreSQL_Coalesce)
 		});
 }
 
+// TC-12b : DynamoDB (PartiQL) - 큰따옴표 테이블명 + 별칭
+TEST(SelectAliasTest, DynamoDB_QuotedTable)
+{
+	ExpectAliases(DatabaseType::DB_DYNAMODB,
+		"SELECT m.Artist AS artist_nm, m.SongTitle AS song FROM \"Music\" m WHERE m.Artist = 'Acme'",
+		{
+			{ "artist_nm", "m.Artist",    "m" },
+			{ "song",      "m.SongTitle", "m" },
+		});
+}
+
 // TC-13 : 인라인 뷰 - 외부 쿼리 별칭만 추출
 TEST(SelectAliasTest, Oracle_InlineView)
 {

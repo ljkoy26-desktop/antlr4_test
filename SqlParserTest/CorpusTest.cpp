@@ -39,6 +39,7 @@ namespace
 			{ "sqlserver",  DatabaseType::DB_SQLSERVER },
 			{ "postgresql", DatabaseType::DB_POSTGRESQL },
 			{ "db2",        DatabaseType::DB_DB2 },
+			{ "dynamodb",   DatabaseType::DB_DYNAMODB },
 		};
 
 		std::vector<CorpusCase> vecCases;

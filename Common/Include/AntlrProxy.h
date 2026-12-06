@@ -28,3 +28,7 @@
 // 6. DB2 파서 (네임스페이스 확인: antlrcpp_db2)
 #include "DB2/Db2Lexer.h"
 #include "DB2/Db2Parser.h"
+
+// 7. DynamoDB PartiQL 파서 (네임스페이스 확인: antlrcpp_dynamodb)
+#include "DynamoDB/PartiQLTokens.h"
+#include "DynamoDB/PartiQLParser.h"

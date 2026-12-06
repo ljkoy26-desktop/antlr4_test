@@ -143,7 +143,8 @@ enum class DatabaseType
 	DB_MYSQL      = 1,
 	DB_SQLSERVER  = 2,
 	DB_POSTGRESQL = 3,
-	DB_DB2        = 4
+	DB_DB2        = 4,
+	DB_DYNAMODB   = 5   // AWS DynamoDB PartiQL
 };
 
 struct SqlStatementInfo {
@@ -404,6 +405,7 @@ private:
 	std::vector<SqlStatementInfo> ParseMultipleQueriesSQLServer(const std::string& sqlQueries);
 	std::vector<SqlStatementInfo> ParseMultipleQueriesPostgreSQL(const std::string& sqlQueries);
 	std::vector<SqlStatementInfo> ParseMultipleQueriesDB2(const std::string& sqlQueries);
+	std::vector<SqlStatementInfo> ParseMultipleQueriesDynamoDB(const std::string& sqlQueries);
 
 	// DB별 토큰화 구현 (내부 전용)
 	std::vector<TokenInfo> TokenizeQueryOracle(const std::string& sqlQuery);
@@ -411,12 +413,14 @@ private:
 	std::vector<TokenInfo> TokenizeQuerySQLServer(const std::string& sqlQuery);
 	std::vector<TokenInfo> TokenizeQueryPostgreSQL(const std::string& sqlQuery);
 	std::vector<TokenInfo> TokenizeQueryDB2(const std::string& sqlQuery);
+	std::vector<TokenInfo> TokenizeQueryDynamoDB(const std::string& sqlQuery);
 
 	// DB별 문장 유형 판별 (내부 전용)
 	SqlStatementType IdentifySqlTypeOracle(const std::string& szSql);
 	SqlStatementType IdentifySqlTypeSQLServer(const std::string& szSql);
 	SqlStatementType IdentifySqlTypePostgreSQL(const std::string& szSql);
 	SqlStatementType IdentifySqlTypeDB2(const std::string& szSql);
+	SqlStatementType IdentifySqlTypeDynamoDB(const std::string& szSql);
 	SqlStatementType IdentifySqlTypeAny(const std::string& szSql);
 
 	// 통합 토큰 역할 반환 함수 (nDatabaseType: DatabaseType enum 값 사용)
@@ -425,6 +429,7 @@ private:
 	TokenRole GetRoleFromLexerTokenSQLServer(size_t tokenType, const std::string& tokenText) const;
 	TokenRole GetRoleFromLexerTokenPostgreSQL(size_t tokenType, const std::string& tokenText) const;
 	TokenRole GetRoleFromLexerTokenDB2(size_t tokenType, const std::string& tokenText) const;
+	TokenRole GetRoleFromLexerTokenDynamoDB(size_t tokenType, const std::string& tokenText) const;
 
 	// 문법 오류 감지 (내부 전용 - 개별 SQL 문장을 재파싱하여 오류 확인)
 	// 반환값: 빈 문자열 = 오류 없음 / 비어있지 않으면 ANTLR4 오류 메시지
@@ -433,4 +438,5 @@ private:
 	std::string CheckSyntaxErrorSQLServer(const std::string& szSql);
 	std::string CheckSyntaxErrorPostgreSQL(const std::string& szSql);
 	std::string CheckSyntaxErrorDB2(const std::string& szSql);
+	std::string CheckSyntaxErrorDynamoDB(const std::string& szSql);
 };

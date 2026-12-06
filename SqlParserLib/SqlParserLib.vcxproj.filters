@@ -12,6 +12,9 @@
     <Filter Include="MySQL">
       <UniqueIdentifier>{b7adc7cf-a6c3-4b41-974a-649eff8be570}</UniqueIdentifier>
     </Filter>
+    <Filter Include="DynamoDB">
+      <UniqueIdentifier>{60248e3b-95fa-4206-8242-c32ca1c2981b}</UniqueIdentifier>
+    </Filter>
     <Filter Include="DB2">
       <UniqueIdentifier>{9105b20b-4123-4875-b294-ab8cee59280f}</UniqueIdentifier>
     </Filter>
@@ -58,6 +61,18 @@
     </ClInclude>
     <ClInclude Include="Source\DB2\Db2ParserVisitor.h">
       <Filter>DB2</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\DynamoDB\PartiQLTokens.h">
+      <Filter>DynamoDB</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\DynamoDB\PartiQLParser.h">
+      <Filter>DynamoDB</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\DynamoDB\PartiQLParserBaseVisitor.h">
+      <Filter>DynamoDB</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\DynamoDB\PartiQLParserVisitor.h">
+      <Filter>DynamoDB</Filter>
     </ClInclude>
     <ClInclude Include="Source\DB2\Db2Lexer.h">
       <Filter>DB2</Filter>
@@ -148,6 +163,18 @@
     <ClCompile Include="Source\DB2\Db2ParserVisitor.cpp">
       <Filter>DB2</Filter>
     </ClCompile>
+    <ClCompile Include="Source\DynamoDB\PartiQLTokens.cpp">
+      <Filter>DynamoDB</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\DynamoDB\PartiQLParser.cpp">
+      <Filter>DynamoDB</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\DynamoDB\PartiQLParserBaseVisitor.cpp">
+      <Filter>DynamoDB</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\DynamoDB\PartiQLParserVisitor.cpp">
+      <Filter>DynamoDB</Filter>
+    </ClCompile>
     <ClCompile Include="Source\DB2\Db2Lexer.cpp">
       <Filter>DB2</Filter>
     </ClCompile>
@@ -207,6 +234,18 @@
     </None>
     <None Include="Source\MySQL\MySQLParser.tokens">
       <Filter>MySQL</Filter>
+    </None>
+    <None Include="Source\DynamoDB\PartiQLTokens.interp">
+      <Filter>DynamoDB</Filter>
+    </None>
+    <None Include="Source\DynamoDB\PartiQLTokens.tokens">
+      <Filter>DynamoDB</Filter>
+    </None>
+    <None Include="Source\DynamoDB\PartiQLParser.interp">
+      <Filter>DynamoDB</Filter>
+    </None>
+    <None Include="Source\DynamoDB\PartiQLParser.tokens">
+      <Filter>DynamoDB</Filter>
     </None>
     <None Include="Source\DB2\Db2Lexer.interp">
       <Filter>DB2</Filter>
