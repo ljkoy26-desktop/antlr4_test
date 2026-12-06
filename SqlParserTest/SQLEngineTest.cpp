@@ -57,9 +57,9 @@ TEST_P(AllDbTest, MultipleStatements)
 		"UPDATE t1 SET a = 3 WHERE b = 2;\n"
 		"DELETE FROM t1 WHERE a = 3;\n", GetParam()));
 	ASSERT_EQ(3, m_oEngine.GetStatementCount());
-	EXPECT_EQ(SqlStatementType::INSERT_STATEMENT, m_oEngine.GetStatementTypeAt(0));
-	EXPECT_EQ(SqlStatementType::UPDATE_STATEMENT, m_oEngine.GetStatementTypeAt(1));
-	EXPECT_EQ(SqlStatementType::DELETE_STATEMENT, m_oEngine.GetStatementTypeAt(2));
+	EXPECT_EQ(SqlStatementType::INSERT_STATEMENT, m_oEngine.GetStatementTypeAt(0)) << m_oEngine.GetParseErrorMsg(0);
+	EXPECT_EQ(SqlStatementType::UPDATE_STATEMENT, m_oEngine.GetStatementTypeAt(1)) << m_oEngine.GetParseErrorMsg(1);
+	EXPECT_EQ(SqlStatementType::DELETE_STATEMENT, m_oEngine.GetStatementTypeAt(2)) << m_oEngine.GetParseErrorMsg(2);
 	EXPECT_EQ(3, m_oEngine.GetParseSuccessCount());
 }
 

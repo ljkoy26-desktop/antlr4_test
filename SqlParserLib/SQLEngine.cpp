@@ -2780,8 +2780,8 @@ TokenRole SQLEngine::GetRoleFromLexerTokenDB2(size_t tokenType, const std::strin
 
 		// 숫자 리터럴
 	case Db2Lex::SINGLE_DIGIT:
+	case Db2Lex::DECIMAL_LITERAL:   // 문법상 DEC_DIGIT+ (정수 전용)
 		return TR::LITERAL_INTEGER;
-	case Db2Lex::DECIMAL_LITERAL:
 	case Db2Lex::FLOAT_LITERAL:
 	case Db2Lex::REAL_LITERAL:
 		return TR::LITERAL_FLOAT;
@@ -2842,6 +2842,7 @@ TokenRole SQLEngine::GetRoleFromLexerTokenDB2(size_t tokenType, const std::strin
 
 		// 파라미터
 	case Db2Lex::COLON:
+	case Db2Lex::QUESTION:
 		return TR::PARAMETER;
 
 		// 식별자

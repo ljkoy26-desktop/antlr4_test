@@ -199,7 +199,7 @@ public:
     RIGHT_SQR_BKT = 898, LEFT_CURLY_BKT = 899, RIGHT_CURLY_BKT = 900, COMMA = 901, 
     SEMI = 902, TILDE = 903, STAR = 904, STAR_STAR = 905, DIVIDE = 906, 
     MODULE = 907, PLUS = 908, MINUS = 909, CARET = 910, AMPERSAND = 911, 
-    COLON = 912, DOT_DOT = 913, ARROW = 914, ASSOC = 915
+    COLON = 912, DOT_DOT = 913, ARROW = 914, ASSOC = 915, QUESTION = 916
   };
 
   enum {
@@ -2211,7 +2211,7 @@ public:
     antlr4::tree::TerminalNode *VALUES();
     std::vector<Values_itemContext *> values_item();
     Values_itemContext* values_item(size_t i);
-    Column_name_listContext *column_name_list();
+    Column_name_list_parenContext *column_name_list_paren();
     Include_columnsContext *include_columns();
     std::vector<antlr4::tree::TerminalNode *> WITH();
     antlr4::tree::TerminalNode* WITH(size_t i);
@@ -19027,6 +19027,7 @@ public:
     Constant_Context *constant_();
     Column_nameContext *column_name();
     VariableContext *variable();
+    antlr4::tree::TerminalNode *QUESTION();
     Special_registerContext *special_register();
     Scalar_fullselectContext *scalar_fullselect();
     Case_expressionContext *case_expression();
@@ -20783,6 +20784,8 @@ public:
     Table_nameContext(antlr4::ParserRuleContext *parent, size_t invokingState);
     virtual size_t getRuleIndex() const override;
     Id_Context *id_();
+    Schema_nameContext *schema_name();
+    antlr4::tree::TerminalNode *DOT();
 
 
     virtual std::any accept(antlr4::tree::ParseTreeVisitor *visitor) override;
@@ -20939,6 +20942,8 @@ public:
     View_nameContext(antlr4::ParserRuleContext *parent, size_t invokingState);
     virtual size_t getRuleIndex() const override;
     Id_Context *id_();
+    Schema_nameContext *schema_name();
+    antlr4::tree::TerminalNode *DOT();
 
 
     virtual std::any accept(antlr4::tree::ParseTreeVisitor *visitor) override;

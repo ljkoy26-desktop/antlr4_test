@@ -358,7 +358,7 @@ insert_statement
     | nick_name
     | '(' (WITH common_table_expression_list)? fullselect ')'
     )
-    column_name_list? include_columns?
+    column_name_list_paren? include_columns?
     ( VALUES values_item (',' values_item)*
     | (WITH common_table_expression_list)? fullselect
     )
@@ -5201,6 +5201,7 @@ expression
     | expression '->' id_ expression_list_in_parentheses?
     | column_name
     | variable
+    | QUESTION    // 파라미터 마커 ?
     | special_register
     | scalar_fullselect
     | expression (YEAR | YEARS | MONTH | MONTHS | day_to_seconds | MICROSECOND | MICROSECONDS)
@@ -5725,7 +5726,7 @@ statement_name
     ;
 
 table_name
-    : id_
+    : (schema_name '.')? id_
     ;
 
 tablespace_name
@@ -5773,7 +5774,7 @@ user_mapping_option_name
     ;
 
 view_name
-    : id_
+    : (schema_name '.')? id_
     ;
 
 variable_name

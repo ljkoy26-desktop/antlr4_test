@@ -954,6 +954,7 @@ COLON:               ':';
 DOT_DOT:             '..';
 ARROW:               '->';
 ASSOC:               '=>';
+QUESTION:            '?';    // 파라미터 마커 (기존 토큰 번호를 바꾸지 않도록 맨 뒤에 추가)
 
 fragment LETTER:       [A-Z_];
 fragment DEC_DOT_DEC:  (DEC_DIGIT+ '.' DEC_DIGIT+ |  DEC_DIGIT+ '.' | '.' DEC_DIGIT+);
