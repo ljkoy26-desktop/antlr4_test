@@ -17,6 +17,241 @@ static CString Utf8ToCStr(const std::string& szUtf8)
 	return CString(CA2W(szUtf8.c_str(), CP_UTF8));
 }
 
+// -------------------------------------------------------
+// DB 콤보박스 항목 (ItemData = DatabaseType)
+// -------------------------------------------------------
+struct DbEntry
+{
+	LPCTSTR      pszName;
+	DatabaseType eType;
+};
+
+static const DbEntry g_arrDb[] =
+{
+	{ _T("Oracle"),     DatabaseType::DB_ORACLE     },
+	{ _T("MySQL"),      DatabaseType::DB_MYSQL      },
+	{ _T("SQL Server"), DatabaseType::DB_SQLSERVER  },
+	{ _T("PostgreSQL"), DatabaseType::DB_POSTGRESQL },
+	{ _T("DB2"),        DatabaseType::DB_DB2        },
+	{ _T("DynamoDB"),   DatabaseType::DB_DYNAMODB   },
+};
+
+// -------------------------------------------------------
+// API 콤보박스 항목 (ItemData = g_arrApi 인덱스)
+// pfnRun: 실행 시 호출 (nDatabaseType = DB 콤보 선택값)
+// -------------------------------------------------------
+struct ApiEntry
+{
+	LPCTSTR pszName;
+	LPCTSTR pszDesc;
+	void (*pfnRun)(CTestMFCDlg& dlg, int nDatabaseType);
+};
+
+// 파싱된 모든 문장에 대해 fnEach(문장정보) 실행
+template <typename Fn>
+static void ForEachStatement(CTestMFCDlg& dlg, Fn fnEach)
+{
+	for (const SqlStatementInfo& stInfo : dlg.m_oSQLEngine.GetStatements())
+	{
+		dlg.AddTraceLog(_T("[%d] %s"), stInfo.index, Utf8ToCStr(dlg.m_oSQLEngine.SqlTypeToString(stInfo.type)));
+		fnEach(stInfo);
+	}
+}
+
+static const ApiEntry g_arrApi[] =
+{
+	{
+		_T("Parse (전체 분석 결과)"),
+		_T("bool Parse(const std::string& szSqlQueries, int nDatabaseType)\r\n\r\n")
+		_T("여러 SQL 문장을 한꺼번에 파싱해 문장 목록과 토큰 목록을 엔진 내부에 저장합니다.\r\n")
+		_T("아래의 조회 API 들은 모두 Parse() 이후에 사용합니다. 여기서는 문장별 유형/오류/테이블/컬럼/서브쿼리 정보를 모두 출력합니다."),
+		[](CTestMFCDlg& dlg, int nDb) { dlg.MultiParse(nDb); }
+	},
+	{
+		_T("TokenizeQuery"),
+		_T("std::vector<TokenInfo> TokenizeQuery(const std::string& sqlQuery, int nDatabaseType)\r\n\r\n")
+		_T("SQL 을 렉서 토큰 단위로 분해해 토큰 텍스트/ANTLR 토큰타입/역할(TokenRole)을 반환합니다. Parse() 없이 단독으로 사용할 수 있습니다."),
+		[](CTestMFCDlg& dlg, int nDb) { dlg.Tokenize(nDb); }
+	},
+	{
+		_T("GetStatementCount"),
+		_T("int GetStatementCount() const\r\n\r\n")
+		_T("Parse() 된 SQL 문장 수를 반환합니다. 주석 처리된 문장은 포함되지 않습니다."),
+		[](CTestMFCDlg& dlg, int nDb)
+		{
+			if (!dlg.ParseInput(nDb)) return;
+			dlg.AddTraceLog(_T("SQL 문장 수: %d"), dlg.m_oSQLEngine.GetStatementCount());
+		}
+	},
+	{
+		_T("GetStatementCountByType"),
+		_T("int GetStatementCountByType(SqlStatementType eType) const\r\n\r\n")
+		_T("Parse() 된 문장 중 지정한 타입(SELECT_STATEMENT, INSERT_STATEMENT 등)의 문장 수를 반환합니다.\r\n")
+		_T("여기서는 1개 이상 존재하는 모든 타입의 개수를 출력합니다."),
+		[](CTestMFCDlg& dlg, int nDb)
+		{
+			if (!dlg.ParseInput(nDb)) return;
+			dlg.AddTraceLog(_T("전체 문장 수: %d"), dlg.m_oSQLEngine.GetStatementCount());
+			for (int n = (int)SqlStatementType::UNKNOWN; n <= (int)SqlStatementType::USE_STATEMENT; ++n)
+			{
+				SqlStatementType eType = (SqlStatementType)n;
+				int nCount = dlg.m_oSQLEngine.GetStatementCountByType(eType);
+				if (nCount > 0)
+					dlg.AddTraceLog(_T("  %-25s : %d"), Utf8ToCStr(dlg.m_oSQLEngine.SqlTypeToString(eType)), nCount);
+			}
+		}
+	},
+	{
+		_T("GetStatementTypeAt"),
+		_T("SqlStatementType GetStatementTypeAt(int nIndex) const\r\n\r\n")
+		_T("n번째(0-based) 문장의 유형을 반환합니다. 범위를 벗어나면 UNKNOWN 을 반환합니다."),
+		[](CTestMFCDlg& dlg, int nDb)
+		{
+			if (!dlg.ParseInput(nDb)) return;
+			for (int i = 0; i < dlg.m_oSQLEngine.GetStatementCount(); ++i)
+				dlg.AddTraceLog(_T("[%d] %s"), i, Utf8ToCStr(dlg.m_oSQLEngine.SqlTypeToString(dlg.m_oSQLEngine.GetStatementTypeAt(i))));
+		}
+	},
+	{
+		_T("HasSyntaxError / GetParseErrorMsg"),
+		_T("bool HasSyntaxError(int nIndex) const / std::string GetParseErrorMsg(int nIndex) const\r\n")
+		_T("int GetParseErrorCount() const / int GetParseSuccessCount() const\r\n\r\n")
+		_T("문장별 문법 오류 여부와 오류 메시지, 전체 성공/실패 문장 수를 반환합니다."),
+		[](CTestMFCDlg& dlg, int nDb)
+		{
+			if (!dlg.ParseInput(nDb)) return;
+			dlg.AddTraceLog(_T("성공 %d개 / 실패 %d개"), dlg.m_oSQLEngine.GetParseSuccessCount(), dlg.m_oSQLEngine.GetParseErrorCount());
+			for (int i = 0; i < dlg.m_oSQLEngine.GetStatementCount(); ++i)
+			{
+				if (dlg.m_oSQLEngine.HasSyntaxError(i))
+					dlg.AddTraceLog(_T("[%d] 오류: %s"), i, Utf8ToCStr(dlg.m_oSQLEngine.GetParseErrorMsg(i)));
+				else
+					dlg.AddTraceLog(_T("[%d] 오류 없음"), i);
+			}
+		}
+	},
+	{
+		_T("GetTableRefs"),
+		_T("std::vector<TableRefInfo> GetTableRefs() const\r\n\r\n")
+		_T("FROM / JOIN / INTO / UPDATE 뒤의 테이블 참조를 DB명/스키마명/테이블명/별칭 형태로 반환합니다. (GetTableNames / GetSchemaNames / GetDatabaseNames 의 원본)"),
+		[](CTestMFCDlg& dlg, int nDb)
+		{
+			if (!dlg.ParseInput(nDb)) return;
+			for (const TableRefInfo& stRef : dlg.m_oSQLEngine.GetTableRefs())
+				dlg.AddTraceLog(_T("DB=%-10s Schema=%-10s Table=%-15s Alias=%s"),
+					Utf8ToCStr(stRef.szDatabase), Utf8ToCStr(stRef.szSchema),
+					Utf8ToCStr(stRef.szTable), Utf8ToCStr(stRef.szAlias));
+		}
+	},
+	{
+		_T("GetLinkedColumns"),
+		_T("std::vector<ColumnRefInfo> GetLinkedColumns() const\r\n\r\n")
+		_T("컬럼 참조 목록을 반환합니다. 한정자(별칭/테이블명)를 테이블에 연결할 수 있으면 bTableDetermined=true 와 결정된 테이블명을 채웁니다."),
+		[](CTestMFCDlg& dlg, int nDb)
+		{
+			if (!dlg.ParseInput(nDb)) return;
+			for (const ColumnRefInfo& stCol : dlg.m_oSQLEngine.GetLinkedColumns())
+				dlg.AddTraceLog(_T("한정자=%-10s 컬럼=%-15s 테이블결정=%s (->%s)"),
+					Utf8ToCStr(stCol.szQualifier), Utf8ToCStr(stCol.szColumn),
+					SQLEngine::IsTableDetermined(stCol) ? _T("Y") : _T("N"),
+					Utf8ToCStr(stCol.szResolvedTable));
+		}
+	},
+	{
+		_T("GetWhereClauseText"),
+		_T("std::string GetWhereClauseText(int nIndex)\r\n\r\n")
+		_T("n번째 문장의 WHERE 절 텍스트를 반환합니다. (SELECT / UPDATE / DELETE 공통, 없으면 빈 문자열)"),
+		[](CTestMFCDlg& dlg, int nDb)
+		{
+			if (!dlg.ParseInput(nDb)) return;
+			ForEachStatement(dlg, [&](const SqlStatementInfo& stInfo)
+			{
+				dlg.AddTraceLog(_T("  %s"), Utf8ToCStr(dlg.m_oSQLEngine.GetWhereClauseText(stInfo.index)));
+			});
+		}
+	},
+	{
+		_T("GetSetPairs"),
+		_T("std::vector<std::pair<std::string, std::string>> GetSetPairs(int nIndex)\r\n\r\n")
+		_T("n번째 UPDATE 문장의 SET 절을 (컬럼, 값) 쌍 목록으로 반환합니다. UPDATE 가 아니면 빈 목록입니다."),
+		[](CTestMFCDlg& dlg, int nDb)
+		{
+			if (!dlg.ParseInput(nDb)) return;
+			ForEachStatement(dlg, [&](const SqlStatementInfo& stInfo)
+			{
+				for (const auto& stPair : dlg.m_oSQLEngine.GetSetPairs(stInfo.index))
+					dlg.AddTraceLog(_T("  %s = %s"), Utf8ToCStr(stPair.first), Utf8ToCStr(stPair.second));
+			});
+		}
+	},
+	{
+		_T("GetInsertInfo"),
+		_T("InsertInfo GetInsertInfo(int nIndex)\r\n\r\n")
+		_T("n번째 INSERT 문장의 컬럼 목록 / VALUES 값 목록 / INSERT ... SELECT 의 서브쿼리 텍스트를 반환합니다."),
+		[](CTestMFCDlg& dlg, int nDb)
+		{
+			if (!dlg.ParseInput(nDb)) return;
+			ForEachStatement(dlg, [&](const SqlStatementInfo& stInfo)
+			{
+				InsertInfo stInsert = dlg.m_oSQLEngine.GetInsertInfo(stInfo.index);
+				for (size_t i = 0; i < stInsert.vecColumns.size(); ++i)
+					dlg.AddTraceLog(_T("  컬럼: %s"), Utf8ToCStr(stInsert.vecColumns[i]));
+				for (size_t i = 0; i < stInsert.vecValues.size(); ++i)
+					dlg.AddTraceLog(_T("  값: %s"), Utf8ToCStr(stInsert.vecValues[i]));
+				if (!stInsert.szSubQuery.empty())
+					dlg.AddTraceLog(_T("  서브쿼리: %s"), Utf8ToCStr(stInsert.szSubQuery));
+			});
+		}
+	},
+	{
+		_T("GetSelectColumns"),
+		_T("std::vector<SelectColumnInfo> GetSelectColumns(int nIndex)\r\n\r\n")
+		_T("n번째 SELECT 문장의 결과 컬럼 목록(별칭/표현식/한정자/컬럼명)을 반환합니다. 별칭이 없는 컬럼도 포함됩니다."),
+		[](CTestMFCDlg& dlg, int nDb)
+		{
+			if (!dlg.ParseInput(nDb)) return;
+			ForEachStatement(dlg, [&](const SqlStatementInfo& stInfo)
+			{
+				for (const SelectColumnInfo& stSel : dlg.m_oSQLEngine.GetSelectColumns(stInfo.index))
+					dlg.AddTraceLog(_T("  Expr=%-20s Alias=%-15s Prefix=%-10s Column=%s"),
+						Utf8ToCStr(stSel.szExpression), Utf8ToCStr(stSel.szAlias),
+						Utf8ToCStr(stSel.szPrefixTable), Utf8ToCStr(stSel.szColumn));
+			});
+		}
+	},
+	{
+		_T("GetSelectColumnAliases"),
+		_T("std::vector<SelectColumnInfo> GetSelectColumnAliases(int nIndex)\r\n\r\n")
+		_T("n번째 SELECT 문장에서 별칭(AS 명시 또는 묵시적)이 있는 컬럼만 반환합니다."),
+		[](CTestMFCDlg& dlg, int nDb)
+		{
+			if (!dlg.ParseInput(nDb)) return;
+			ForEachStatement(dlg, [&](const SqlStatementInfo& stInfo)
+			{
+				for (const SelectColumnInfo& stSel : dlg.m_oSQLEngine.GetSelectColumnAliases(stInfo.index))
+					dlg.AddTraceLog(_T("  Alias=%-15s Expr=%s"), Utf8ToCStr(stSel.szAlias), Utf8ToCStr(stSel.szExpression));
+			});
+		}
+	},
+	{
+		_T("HasSubQuery / GetSubQueryAt"),
+		_T("bool HasSubQuery(int nIndex) const / int GetSubQueryCount(int nIndex) const\r\n")
+		_T("SqlStatementInfo GetSubQueryAt(int nIndex, int nSubIndex) const\r\n\r\n")
+		_T("n번째 문장의 서브쿼리 존재 여부, 개수, m번째 서브쿼리 정보를 반환합니다."),
+		[](CTestMFCDlg& dlg, int nDb)
+		{
+			if (!dlg.ParseInput(nDb)) return;
+			ForEachStatement(dlg, [&](const SqlStatementInfo& stInfo)
+			{
+				int nSubCount = dlg.m_oSQLEngine.GetSubQueryCount(stInfo.index);
+				dlg.AddTraceLog(_T("  서브쿼리 %d개"), nSubCount);
+				for (int j = 0; j < nSubCount; ++j)
+					dlg.AddTraceLog(_T("    %s"), Utf8ToCStr(dlg.m_oSQLEngine.GetSubQueryAt(stInfo.index, j).sqlText));
+			});
+		}
+	},
+};
+
 CTestMFCDlg::CTestMFCDlg(CWnd* pParent /*=nullptr*/)
 	: CDialogEx(IDD_TestMFC_DIALOG, pParent)
 {
@@ -33,16 +268,8 @@ BEGIN_MESSAGE_MAP(CTestMFCDlg, CDialogEx)
 	ON_WM_PAINT()
 	ON_WM_QUERYDRAGICON()
 
-	ON_BN_CLICKED(IDC_BUTTON_MULTI_MYSQL, &CTestMFCDlg::OnBnClickedButtonMultiParseMySQL)
-	ON_BN_CLICKED(IDC_BUTTON_TOKEN_MYSQL, &CTestMFCDlg::OnBnClickedButtonTokenizeMySQL)
-	ON_BN_CLICKED(IDC_BUTTON_MULTI_ORACLE, &CTestMFCDlg::OnBnClickedButtonMultiParseOracle)
-	ON_BN_CLICKED(IDC_BUTTON_TOKEN_ORACLE, &CTestMFCDlg::OnBnClickedButtonTokenizeOracle)
-	ON_BN_CLICKED(IDC_BUTTON_MULTI_SQLSERVER, &CTestMFCDlg::OnBnClickedButtonMultiParseSQLServer)
-	ON_BN_CLICKED(IDC_BUTTON_TOKEN_SQLSERVER, &CTestMFCDlg::OnBnClickedButtonTokenizeSQLServer)
-	ON_BN_CLICKED(IDC_BUTTON_MULTI_POSTGRESQL, &CTestMFCDlg::OnBnClickedButtonMultiParsePostgreSQL)
-	ON_BN_CLICKED(IDC_BUTTON_TOKEN_POSTGRESQL, &CTestMFCDlg::OnBnClickedButtonTokenizePostgreSQL)
-	ON_BN_CLICKED(IDC_BUTTON_MULTI_DB2, &CTestMFCDlg::OnBnClickedButtonMultiParseDB2)
-	ON_BN_CLICKED(IDC_BUTTON_TOKEN_DB2, &CTestMFCDlg::OnBnClickedButtonTokenizeDB2)
+	ON_CBN_SELCHANGE(IDC_COMBO_API, &CTestMFCDlg::OnCbnSelchangeComboApi)
+	ON_BN_CLICKED(IDC_BUTTON_EXECUTE, &CTestMFCDlg::OnBnClickedButtonExecute)
 	ON_BN_CLICKED(IDC_BUTTON_OUTPUT_CLEAR, &CTestMFCDlg::OnBnClickedButtonOutputClear)
 END_MESSAGE_MAP()
 
@@ -80,6 +307,23 @@ BOOL CTestMFCDlg::OnInitDialog()
 	// oracle
 	sSQL = _T("SELECT* FROM scott.emp;	\r\nINSERT INTO emp a VALUES(1, 'John');	\r\nSELECT* FROM scott.emp a WHERE a.id IN(SELECT b.id FROM scott.dept b);");
 	SetDlgItemText(IDC_EDIT_SQL, sSQL);
+
+	CComboBox* pComboDb = (CComboBox*)GetDlgItem(IDC_COMBO_DB);
+	for (const DbEntry& stDb : g_arrDb)
+	{
+		int nItem = pComboDb->AddString(stDb.pszName);
+		pComboDb->SetItemData(nItem, (DWORD_PTR)stDb.eType);
+	}
+	pComboDb->SetCurSel(0);
+
+	CComboBox* pComboApi = (CComboBox*)GetDlgItem(IDC_COMBO_API);
+	for (int i = 0; i < _countof(g_arrApi); ++i)
+	{
+		int nItem = pComboApi->AddString(g_arrApi[i].pszName);
+		pComboApi->SetItemData(nItem, (DWORD_PTR)i);
+	}
+	pComboApi->SetCurSel(0);
+	OnCbnSelchangeComboApi();
 
 	return TRUE;
 }
@@ -144,23 +388,30 @@ void CTestMFCDlg::AddTraceLog(LPCTSTR lpszFormat, ...)
 	pEditTrace->SendMessage(WM_VSCROLL, SB_BOTTOM, NULL);
 }
 
-void CTestMFCDlg::MultiParse(int nDatabaseType)
+bool CTestMFCDlg::ParseInput(int nDatabaseType)
 {
 	CString strInput;
 	GetDlgItemText(IDC_EDIT_SQL, strInput);
 
-	// CString(유니코드) -> std::string(멀티바이트) 변환
+	// CString(유니코드) -> std::string(UTF-8) 변환
 	std::string sqlQueries = CT2A(strInput, CP_UTF8);
 
 	if (sqlQueries.empty())
 	{
 		AfxMessageBox(_T("SQL을 입력해주세요."));
-		return;
+		return false;
 	}
 
 	m_oSQLEngine.Clear();
 	m_oSQLEngine.Parse(sqlQueries, nDatabaseType);
-	
+	return true;
+}
+
+void CTestMFCDlg::MultiParse(int nDatabaseType)
+{
+	if (!ParseInput(nDatabaseType))
+		return;
+
 	int nSQLCount     = m_oSQLEngine.GetStatementCount();
 	int nTokenCount   = m_oSQLEngine.GetTokenCount();
 	int nErrorCount   = m_oSQLEngine.GetParseErrorCount();
@@ -296,55 +547,32 @@ void CTestMFCDlg::MultiParse(int nDatabaseType)
 	//m_oSQLEngine.GetInsertInfo(0);
 }
 
-void CTestMFCDlg::OnBnClickedButtonMultiParseMySQL()
+void CTestMFCDlg::OnCbnSelchangeComboApi()
 {
-	AddTraceLog(_T("===== MySQL 복합 쿼리 파싱 시작 ====="));
-	MultiParse((int)DatabaseType::DB_MYSQL);
+	CComboBox* pComboApi = (CComboBox*)GetDlgItem(IDC_COMBO_API);
+	int nSel = pComboApi->GetCurSel();
+	if (nSel == CB_ERR)
+		return;
+
+	SetDlgItemText(IDC_EDIT_API_DESC, g_arrApi[pComboApi->GetItemData(nSel)].pszDesc);
 }
-void CTestMFCDlg::OnBnClickedButtonMultiParseOracle()
+
+void CTestMFCDlg::OnBnClickedButtonExecute()
 {
-	AddTraceLog(_T("===== Oracle 복합 쿼리 파싱 시작 ====="));
-	MultiParse((int)DatabaseType::DB_ORACLE);
-}
-void CTestMFCDlg::OnBnClickedButtonMultiParseSQLServer()
-{
-	AddTraceLog(_T("===== SQL Server 복합 쿼리 파싱 결과 ====="));
-	MultiParse((int)DatabaseType::DB_SQLSERVER);
-}
-void CTestMFCDlg::OnBnClickedButtonMultiParsePostgreSQL()
-{
-	AddTraceLog(_T("===== Oracle 복합 쿼리 파싱 시작 ====="));
-	MultiParse((int)DatabaseType::DB_POSTGRESQL);
-}
-void CTestMFCDlg::OnBnClickedButtonMultiParseDB2()
-{
-	AddTraceLog(_T("===== DB2 복합 쿼리 파싱 시작 ====="));
-	MultiParse((int)DatabaseType::DB_DB2);
-}
-void CTestMFCDlg::OnBnClickedButtonTokenizeMySQL()
-{
-	AddTraceLog(_T("===== MySQL 토큰화 결과 ====="));
-	Tokenize((int)DatabaseType::DB_MYSQL);
-}
-void CTestMFCDlg::OnBnClickedButtonTokenizeOracle()
-{
-	AddTraceLog(_T("===== Oracle 토큰화 결과 ====="));
-	Tokenize((int)DatabaseType::DB_ORACLE);
-}
-void CTestMFCDlg::OnBnClickedButtonTokenizeSQLServer()
-{
-	AddTraceLog(_T("===== SQLServer 토큰화 결과 ====="));
-	Tokenize((int)DatabaseType::DB_SQLSERVER);
-}
-void CTestMFCDlg::OnBnClickedButtonTokenizePostgreSQL()
-{
-	AddTraceLog(_T("===== PostgreSQL 토큰화 결과 ====="));
-	Tokenize((int)DatabaseType::DB_POSTGRESQL);
-}
-void CTestMFCDlg::OnBnClickedButtonTokenizeDB2()
-{
-	AddTraceLog(_T("===== DB2 토큰화 결과 ====="));
-	Tokenize((int)DatabaseType::DB_DB2);
+	CComboBox* pComboDb  = (CComboBox*)GetDlgItem(IDC_COMBO_DB);
+	CComboBox* pComboApi = (CComboBox*)GetDlgItem(IDC_COMBO_API);
+	int nDbSel  = pComboDb->GetCurSel();
+	int nApiSel = pComboApi->GetCurSel();
+	if (nDbSel == CB_ERR || nApiSel == CB_ERR)
+		return;
+
+	CString strDb;
+	pComboDb->GetLBText(nDbSel, strDb);
+	const ApiEntry& stApi = g_arrApi[pComboApi->GetItemData(nApiSel)];
+
+	AddTraceLog(_T("===== [%s] %s ====="), strDb, stApi.pszName);
+	stApi.pfnRun(*this, (int)pComboDb->GetItemData(nDbSel));
+	AddTraceLog(_T(""));
 }
 
 void CTestMFCDlg::Tokenize(int nDatabaseType)

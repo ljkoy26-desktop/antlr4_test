@@ -8,16 +8,10 @@
 #define IDR_MAINFRAME                   128
 #define IDC_EDIT_SQL                    1000
 #define IDC_EDIT_TRACE                  1002
-#define IDC_BUTTON_MULTI_MYSQL          1004
-#define IDC_BUTTON_TOKEN_MYSQL          1005
-#define IDC_BUTTON_MULTI_ORACLE         1006
-#define IDC_BUTTON_TOKEN_ORACLE         1007
-#define IDC_BUTTON_MULTI_SQLSERVER      1008
-#define IDC_BUTTON_TOKEN_SQLSERVER      1009
-#define IDC_BUTTON_MULTI_POSTGRESQL     1010
-#define IDC_BUTTON_TOKEN_POSTGRESQL     1011
-#define IDC_BUTTON_MULTI_DB2            1012
-#define IDC_BUTTON_TOKEN_DB2            1013
+#define IDC_COMBO_DB                    1004
+#define IDC_COMBO_API                   1005
+#define IDC_EDIT_API_DESC               1006
+#define IDC_BUTTON_EXECUTE              1007
 #define IDC_BUTTON_OUTPUT_CLEAR         1014
 
 // Next default values for new objects
